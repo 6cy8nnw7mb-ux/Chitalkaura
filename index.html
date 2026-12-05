@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Полка">
+<meta name="theme-color" content="#121216">
+<link rel="apple-touch-icon" href="icon.png">
+<title>Полка</title>
+<style>
+:root{--bg:#121216;--card:#1c1c22;--text:#e9e8ee;--mut:#8b8a96;--line:#2c2c35;--acc:#b79cff;
+--rfont:Georgia,serif;--rsize:19px;--rline:1.6;--rpad:22px;--ralign:left;--rindent:1.4em}
+:root[data-theme=black]{--bg:#000;--card:#111114;--line:#222228;--text:#d6d5da}
+:root[data-theme=sepia]{--bg:#f1e7d3;--card:#e9dcc2;--text:#3d3326;--mut:#857660;--line:#d8c9aa}
+:root[data-theme=light]{--bg:#f7f7f9;--card:#fff;--text:#1d1d22;--mut:#74737e;--line:#e4e3e9}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--text);font:16px/1.4 -apple-system,system-ui,sans-serif;transition:background .35s,color .35s;overscroll-behavior-y:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;touch-action:manipulation;transition:transform .35s cubic-bezier(.3,2.2,.5,1),background .25s,color .25s,border-color .25s,opacity .25s}
+button:active{transform:scale(.9);transition-duration:.08s}
+.chip,.main,.icon{position:relative;overflow:hidden}
+.row .chip,.icon{flex-shrink:0}
+.top,.bottom{position:relative;z-index:5;background:var(--bg)}
+#stage{overflow:hidden}
+.ripple{position:absolute;border-radius:50%;background:currentColor;opacity:.25;pointer-events:none;transform:scale(0);animation:ripple .55s ease-out forwards}
+@keyframes ripple{to{transform:scale(1);opacity:0}}
+@keyframes pop{0%{transform:scale(.8)}60%{transform:scale(1.1)}100%{transform:scale(1)}}
+@keyframes spin{from{transform:scale(0) rotate(-180deg)}}
+@keyframes down{to{transform:translateY(100%)}}
+@keyframes gone{to{opacity:0}}
+@keyframes leave{to{opacity:0;transform:translateY(30px)}}
+.chip.on,.dot.on,.pop{animation:pop .35s ease}
+#add{animation:spin .6s cubic-bezier(.3,1.6,.5,1)}
+header h1,header .icon,#q,#chips,.two{animation:up .45s both}
+#chips{animation-delay:.06s}.two{animation-delay:.12s}
+.field{transition:border-color .25s,box-shadow .25s,background .3s}
+.field:focus{box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 25%,transparent)}
+.shade.out{animation:gone .25s forwards;pointer-events:none}
+.shade.out .sheet{animation:down .25s ease-in forwards}
+#reader.out{animation:leave .22s ease-in forwards}
+.age{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:24px;padding:0 7px;margin:0 8px 0 0;border-radius:7px;border:1.5px solid var(--acc);color:var(--acc);font-size:12px;font-weight:700;vertical-align:2px}
+.wraprow{display:flex;flex-wrap:wrap;gap:7px}
+.wraprow .chip{white-space:normal;text-align:left;max-width:100%}
+.inline{display:flex;gap:8px;margin-top:8px}
+.hint{font-size:13px;color:var(--mut);margin:0 0 6px}
+#stage{flex:1;min-height:0;position:relative;display:flex;flex-direction:column}
+#pages{flex:1;position:relative;perspective:1600px;overflow:hidden;touch-action:none}
+.leaf{position:absolute;inset:0;overflow:hidden;background:var(--bg);transform-origin:left center;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.leaf .text{height:100%;max-width:none;margin:0;padding:16px var(--rpad);column-width:var(--col);column-gap:calc(var(--rpad)*2);column-fill:auto;animation:none}
+.leaf .text img{max-height:60vh;object-fit:contain;break-inside:avoid}
+.spacer{position:absolute;top:0;width:1px;height:1px}
+#pages.paper{margin:4px 10px;overflow:visible}
+#pages.paper .leaf{background:var(--card);border:1px solid var(--line);border-radius:4px 12px 12px 4px;box-shadow:0 6px 22px #0007,inset 14px 0 18px -16px #000}
+.paged.zen .top,.paged.zen .bottom{margin:0;opacity:0;pointer-events:none}
+.hidden{display:none!important}
+.wrap{max-width:720px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 18px) 18px calc(env(safe-area-inset-bottom) + 100px)}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+h1{font-size:30px;letter-spacing:-.5px}
+.icon{min-width:40px;height:40px;border-radius:20px;background:var(--card);display:inline-flex;align-items:center;justify-content:center;padding:0 10px}
+.field{width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 14px;font-size:16px;outline:0}
+.field:focus{border-color:var(--acc)}
+.row{display:flex;gap:8px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
+.chip{white-space:nowrap;padding:7px 14px;border-radius:20px;border:1px solid var(--line);font-size:14px}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#15121f}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.two select{min-width:0}
+.group{margin:22px 2px 8px;font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px}
+.book{position:relative;background:var(--card);border-radius:16px;padding:14px 50px 16px 16px;margin-top:10px;overflow:hidden;animation:up .4s both;cursor:pointer;transition:transform .15s}
+.book:active{transform:scale(.98)}
+.book h3{font-size:17px;margin-bottom:2px;overflow-wrap:anywhere}
+.book p{font-size:13px;color:var(--mut)}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.tag{font-size:12px;padding:2px 9px;border-radius:10px;border:1px solid var(--line);overflow-wrap:anywhere}
+.tag.p{color:var(--acc);border-color:var(--acc)}
+.more{position:absolute;right:8px;top:8px;width:38px;height:38px;color:var(--mut);font-size:20px}
+.bar{position:absolute;left:0;bottom:0;height:3px;background:var(--acc)}
+.empty{text-align:center;color:var(--mut);padding:70px 20px}
+#add{position:fixed;right:20px;bottom:calc(env(safe-area-inset-bottom) + 22px);width:60px;height:60px;border-radius:30px;background:var(--acc);color:#15121f;font-size:30px;box-shadow:0 8px 24px #0006}
+@keyframes up{from{opacity:0;transform:translateY(14px)}}
+@keyframes fade{from{opacity:0}}
+@keyframes sheet{from{transform:translateY(100%)}}
+.shade{position:fixed;inset:0;background:#0008;z-index:20;display:flex;align-items:flex-end;justify-content:center;animation:fade .25s}
+.sheet{background:var(--bg);width:100%;max-width:720px;max-height:86vh;overflow-y:auto;border-radius:22px 22px 0 0;padding:18px 18px calc(env(safe-area-inset-bottom) + 22px);animation:sheet .35s cubic-bezier(.2,.8,.2,1)}
+.sheet h2{font-size:20px;display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+label{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px}
+.main{display:block;width:100%;margin-top:14px;padding:13px;border-radius:14px;background:var(--acc);color:#15121f;font-weight:600;text-align:center}
+.sec{background:var(--card);color:var(--text)}
+.danger{background:none;color:#ff7b7b}
+.stars button{font-size:28px;color:var(--acc);padding:0 3px}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.dot{width:34px;height:34px;border-radius:17px;flex:none;border:3px solid transparent}
+.dot.on{border-color:var(--text)}
+#reader{position:fixed;inset:0;background:var(--bg);z-index:10;display:flex;flex-direction:column;animation:up .3s}
+.top,.bottom{display:flex;align-items:center;gap:8px;padding:8px 12px;transition:margin .3s,opacity .3s}
+.top{padding-top:calc(env(safe-area-inset-top) + 8px)}
+.bottom{padding-bottom:calc(env(safe-area-inset-bottom) + 8px);justify-content:space-between}
+.top b{flex:1;font-size:14px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:center}
+.zen .top{margin-top:-80px;opacity:0;pointer-events:none}
+.zen .bottom{margin-bottom:-80px;opacity:0;pointer-events:none}
+.zen #scroll{padding-top:env(safe-area-inset-top)}
+#scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.text{width:100%;max-width:720px;margin:0 auto;padding:12px var(--rpad) 50px;font-family:var(--rfont);font-size:var(--rsize);line-height:var(--rline);text-align:var(--ralign);overflow-wrap:break-word;hyphens:auto;animation:fade .45s}
+.text p{margin:0 0 .6em;text-indent:var(--rindent)}
+.text h1,.text h2,.text h3,.text h4{margin:1em 0 .6em;font-size:1.2em;line-height:1.3;text-align:center}
+.text img{max-width:100%;height:auto;display:block;margin:12px auto}
+.text blockquote,.text ul,.text ol,.text dl{margin:.6em 0 .6em 1.2em}
+.text hr{border:0;border-top:1px solid var(--line);margin:1.2em 20%}
+.text a{color:var(--acc)}
+.text table{max-width:100%;border-collapse:collapse}
+.text canvas{display:block;width:100%;margin-bottom:10px;background:#fff;min-height:200px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 12px);background:var(--card);border:1px solid var(--line);padding:10px 18px;border-radius:14px;z-index:40;max-width:90%;font-size:14px;animation:up .3s}
+.noanim *{animation:none!important;transition:none!important}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header><h1>Полка</h1><button class="icon" id="settings" aria-label="Настройки">Aa</button></header>
+  <input class="field" id="q" type="search" placeholder="Поиск: название, автор, пейринг, тег">
+  <div class="row" id="chips"></div>
+  <div class="two"><select class="field" id="fPair"></select><select class="field" id="fFan"></select>
+  <select class="field" id="fTag"></select><select class="field" id="sort">
+    <option value="new">Сначала новые</option><option value="read">Недавно читала</option><option value="title">По названию</option><option value="rate">По оценке</option>
+    <option value="gPair">Группы: пейринги</option><option value="gFan">Группы: фандомы</option></select></div>
+  <div id="list"></div>
+</main>
+<button id="add" aria-label="Добавить фанфик">+</button>
+<input type="file" id="files" multiple class="hidden">
+<section id="reader" class="hidden">
+  <div class="top"><button class="icon" id="back" aria-label="Назад">‹</button><b id="rtitle"></b><button class="icon" id="toc" aria-label="Главы">☰</button><button class="icon" id="look" aria-label="Оформление">Aa</button></div>
+  <div id="stage"><div id="scroll"><article id="text" class="text" lang="ru"></article></div>
+  <div id="pages" class="hidden"><div class="leaf"><article class="text" lang="ru"></article></div><div class="leaf"><article class="text" lang="ru"></article></div></div></div>
+  <div class="bottom"><button class="icon" id="prev">←</button><small id="pos"></small><button class="icon" id="next">→</button></div>
+</section>
+<script>
+const $=s=>document.querySelector(s);
+const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
+const STATUS={plan:'В планах',now:'Читаю',done:'Прочитано',drop:'Брошено'};
+let db,books=[],chip='all',cur=null,data=null,pdfDoc=null,observer=null;
+
+/* ---------- хранилище ---------- */
+const openDB=()=>new Promise((ok,no)=>{const r=indexedDB.open('polka',1);r.onupgradeneeded=()=>{r.result.createObjectStore('books',{keyPath:'id'});r.result.createObjectStore('content');r.result.createObjectStore('fonts')};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const run=(names,mode,fn)=>new Promise((ok,no)=>{const t=db.transaction(names,mode);const r=fn(t);t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>no(t.error)});
+const get=(s,k)=>run([s],'readonly',t=>t.objectStore(s).get(k));
+const all=s=>run([s],'readonly',t=>t.objectStore(s).getAll());
+const put=(s,v,k)=>run([s],'readwrite',t=>t.objectStore(s).put(v,k));
+const saveBook=(b,c)=>run(['books','content'],'readwrite',t=>{t.objectStore('books').put(b);t.objectStore('content').put(c,b.id)});
+const removeBook=id=>run(['books','content'],'readwrite',t=>{t.objectStore('books').delete(id);t.objectStore('content').delete(id)});
+
+/* ---------- настройки ---------- */
+const FONTS={Georgia:'Georgia,serif',Palatino:'Palatino,"Palatino Linotype",serif','Iowan':'"Iowan Old Style",Georgia,serif','Times':'"Times New Roman",serif','Системный':'-apple-system,system-ui,sans-serif','Avenir':'"Avenir Next",Avenir,sans-serif','Verdana':'Verdana,sans-serif'};
+let S={theme:'dark',acc:'#b79cff',font:'Georgia',size:19,line:1.6,pad:22,justify:false,indent:true,anim:true,mode:'scroll',sheet:'flat'};
+try{Object.assign(S,JSON.parse(localStorage.getItem('polka-set')||'{}'))}catch(e){}
+function apply(){const r=document.documentElement,s=r.style;r.dataset.theme=S.theme;s.setProperty('--acc',S.acc);s.setProperty('--rfont',FONTS[S.font]||`"${S.font}",serif`);s.setProperty('--rsize',S.size+'px');s.setProperty('--rline',S.line);s.setProperty('--rpad',S.pad+'px');s.setProperty('--ralign',S.justify?'justify':'left');s.setProperty('--rindent',S.indent?'1.4em':'0');document.body.classList.toggle('noanim',!S.anim);
+ $('meta[name=theme-color]').content=getComputedStyle(r).getPropertyValue('--bg').trim();try{localStorage.setItem('polka-set',JSON.stringify(S))}catch(e){}
+ relayout()}
+async function loadFont(f){const face=new FontFace(f.name,f.data);await face.load();document.fonts.add(face);FONTS[f.name]=`"${f.name}",serif`}
+
+/* ---------- ZIP ---------- */
+async function unzip(buf){const v=new DataView(buf),u=new Uint8Array(buf);let e=u.length-22;while(e>=0&&v.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw Error('архив повреждён');
+ let p=v.getUint32(e+16,true);const n=v.getUint16(e+10,true),files={};
+ for(let i=0;i<n;i++){const method=v.getUint16(p+10,true),size=v.getUint32(p+20,true),nl=v.getUint16(p+28,true),xl=v.getUint16(p+30,true),cl=v.getUint16(p+32,true),off=v.getUint32(p+42,true);
+  const name=new TextDecoder().decode(u.subarray(p+46,p+46+nl));
+  files[name]=async()=>{const start=off+30+v.getUint16(off+26,true)+v.getUint16(off+28,true),raw=u.slice(start,start+size);if(method===0)return raw;
+   if(!window.DecompressionStream)throw Error('нужна iOS 16.4 или новее');
+   return new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())};
+  p+=46+nl+xl+cl}
+ return files}
+function decode(bytes){const head=new TextDecoder('latin1').decode(bytes.subarray(0,300));const m=head.match(/(?:encoding|charset)=["']?([\w-]+)/i);
+ if(m){try{return new TextDecoder(m[1]).decode(bytes)}catch(e){}}
+ try{return new TextDecoder('utf-8',{fatal:true}).decode(bytes)}catch(e){return new TextDecoder('windows-1251').decode(bytes)}}
+const dataURL=(bytes,type)=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(new Blob([bytes],{type}))});
+
+/* ---------- очистка HTML ---------- */
+const OK=new Set('p div span br hr h1 h2 h3 h4 h5 h6 em i strong b u s sub sup blockquote ul ol li dl dt dd a img table tbody thead tr td th pre code center small section'.split(' '));
+function clean(node,img){const out=document.createDocumentFragment();
+ for(const c of node.childNodes){if(c.nodeType===3){out.append(c.textContent);continue}if(c.nodeType!==1)continue;
+  const t=c.localName.toLowerCase();if(['script','style','head','title','iframe','object','svg'].includes(t)){if(t==='svg'){const i=c.querySelector('image');const src=i&&img(i.getAttribute('xlink:href')||i.getAttribute('href'));if(src)out.append(el('img',{src}))}continue}
+  if(!OK.has(t)){out.append(clean(c,img));continue}
+  const n=document.createElement(t);
+  if(t==='img'){const src=img(c.getAttribute('src'));if(!src)continue;n.src=src}
+  if(t==='a'){const h=c.getAttribute('href')||'';if(/^https?:/i.test(h)){n.href=h;n.target='_blank';n.rel='noopener'}}
+  n.append(clean(c,img));out.append(n)}
+ return out}
+const toHTML=frag=>el('div',{},frag).innerHTML;
+function plain(html){const d=new DOMParser().parseFromString(html.replace(/<(br|\/p|\/div|\/dd|\/li|\/h\d)\b[^>]*>/gi,'$&\n'),'text/html');return d.body.textContent}
+
+/* ---------- метаданные из шапки фанфика ---------- */
+const uniq=a=>[...new Set(a.map(x=>x.replace(/\s+/g,' ').trim()).filter(x=>x&&x.length<90))];
+const split=s=>uniq((s||'').split(/[,;\n]/));
+function guess(text){const labels={fan:'Фэндом|Фандом|Fandoms?',pair:'Пейринг (?:и|или) персонажи|Пейринги?|Relationships?|Pairing',chars:'Персонажи|Characters?',age:'Рейтинг|Rating',tags:'Метки|Жанры|Additional Tags',author:'Автор|Author',other:'Размер|Статус|Описание|Примечания|Посвящение|Направленность|Language|Series|Stats|Summary|Categor(?:y|ies)|Archive Warnings?|Публикация[^:\n]*|Предупреждения|Другие метки|Беты[^:\n]*'};
+ const re=new RegExp('(?:^|\\n)[ \\t]*('+Object.values(labels).join('|')+')[ \\t]*:','gi');const hits=[...text.matchAll(re)],r={fan:[],pair:[],tags:[],chars:[],age:[]};
+ hits.forEach((h,i)=>{const key=Object.keys(labels).find(k=>new RegExp('^(?:'+labels[k]+')$','i').test(h[1]));if(!(key in r))return;
+  let val=text.slice(h.index+h[0].length,i+1<hits.length?hits[i+1].index:h.index+h[0].length+600).trim().split(/\n\s*\n/)[0];
+  if(key!=='tags')val=val.split('\n')[0];
+  let items=split(val);
+  if(key==='pair'){r.chars=uniq(r.chars.concat(items));if(/Пейринг/i.test(h[1]))items=items.filter(x=>/[\/×]/.test(x))}
+  r[key]=uniq(r[key].concat(items))});
+ r.chars=uniq(r.chars.flatMap(x=>x.split(/[\/×&]/)));r.age=toAge(r.age[0]);
+ return r}
+function toAge(v){v=v||'';const m=[[/NC.?21/i,'NC-21'],[/NC.?17/i,'NC-17'],[/PG.?13/i,'PG-13'],[/general audiences/i,'G'],[/teen/i,'T'],[/mature/i,'M'],[/explicit/i,'E']].find(x=>x[0].test(v));return m?m[1]:(v.match(/^\s*(R|G|T|M|E)(?![\wа-яё-])/i)?.[1].toUpperCase()||'')}
+
+/* ---------- разбор файлов ---------- */
+const xml=s=>new DOMParser().parseFromString(s,'application/xml');
+const tagsOf=(d,n)=>[...d.getElementsByTagNameNS('*',n)];
+function join(base,href){const parts=base.split('/').slice(0,-1);for(const p of decodeURIComponent(href.split('#')[0]).split('/')){if(p==='..')parts.pop();else if(p!=='.')parts.push(p)}return parts.join('/')}
+
+async function epub(buf){const z=await unzip(buf),read=async p=>{if(!z[p])throw Error('в EPUB нет файла '+p);return decode(await z[p]())};
+ const opfPath=tagsOf(xml(await read('META-INF/container.xml')),'rootfile')[0].getAttribute('full-path');
+ const opf=xml(await read(opfPath)),items={};tagsOf(opf,'item').forEach(i=>items[i.getAttribute('id')]={path:join(opfPath,i.getAttribute('href')),type:i.getAttribute('media-type')});
+ const images={};for(const i of Object.values(items))if(i.type?.startsWith('image/')&&z[i.path])images[i.path]=await dataURL(await z[i.path](),i.type);
+ const chapters=[];
+ for(const ref of tagsOf(opf,'itemref')){const it=items[ref.getAttribute('idref')];if(!it||!z[it.path])continue;
+  const d=new DOMParser().parseFromString(await read(it.path),'text/html');
+  const html=toHTML(clean(d.body,src=>src&&images[join(it.path,src)]));
+  if(!plain(html).trim()&&!html.includes('<img'))continue;
+  const h=d.body.querySelector('h1,h2,h3');
+  chapters.push({title:(h?.textContent||d.title||'').trim().slice(0,120)||'Часть '+(chapters.length+1),html})}
+ const one=n=>tagsOf(opf,n)[0]?.textContent.trim()||'';
+ const meta=guess(chapters.slice(0,3).map(c=>plain(c.html)).join('\n\n'));
+ const subjects=uniq(tagsOf(opf,'subject').map(s=>s.textContent));
+ if(!meta.pair.length)meta.pair=subjects.filter(s=>/[\/×]/.test(s));
+ meta.tags=uniq(meta.tags.concat(subjects.filter(s=>!meta.pair.includes(s)&&!meta.fan.includes(s))));
+ if(!meta.age)meta.age=subjects.map(toAge).find(Boolean)||'';
+ return{title:one('title'),author:one('creator'),...meta,chapters}}
+
+function fb2(bytes){const d=xml(decode(bytes));if(d.getElementsByTagName('parsererror').length)throw Error('FB2 повреждён');
+ const bins={};tagsOf(d,'binary').forEach(b=>bins[b.getAttribute('id')]=`data:${b.getAttribute('content-type')||'image/jpeg'};base64,${b.textContent.replace(/\s/g,'')}`);
+ const map={section:'section',title:'h2',subtitle:'h3',p:'p',emphasis:'em',strong:'strong',strikethrough:'s',epigraph:'blockquote',cite:'blockquote',poem:'blockquote',stanza:'div',v:'p','text-author':'p',sup:'sup',sub:'sub'};
+ const conv=n=>{const f=document.createDocumentFragment();for(const c of n.childNodes){if(c.nodeType===3){f.append(c.textContent);continue}if(c.nodeType!==1)continue;
+   const t=c.localName;if(t==='empty-line'){f.append(el('br'));continue}
+   if(t==='image'){const h=[...c.attributes].find(a=>a.localName==='href');const src=h&&bins[h.value.slice(1)];if(src)f.append(el('img',{src}));continue}
+   if(t==='title'){f.append(el('h2',{textContent:c.textContent.trim()}));continue}
+   const x=map[t]?el(map[t]):document.createDocumentFragment();x.append(conv(c));f.append(x)}return f};
+ const info=tagsOf(d,'title-info')[0]||d,one=n=>tagsOf(info,n)[0]?.textContent.trim()||'';
+ const chapters=[];const note=tagsOf(info,'annotation')[0];if(note)chapters.push({title:'Описание',html:toHTML(conv(note))});
+ const main=tagsOf(d,'body')[0];const secs=[...main.children].filter(c=>c.localName==='section');
+ (secs.length?secs:[main]).forEach((s,i)=>chapters.push({title:[...s.children].find(c=>c.localName==='title')?.textContent.trim().slice(0,120)||'Часть '+(i+1),html:toHTML(conv(s))}));
+ const a=tagsOf(info,'author')[0];const meta=guess(chapters.slice(0,3).map(c=>plain(c.html)).join('\n\n'));
+ meta.tags=uniq(meta.tags.concat(tagsOf(info,'genre').map(g=>g.textContent),split(one('keywords'))));
+ return{title:one('book-title'),author:a?['first-name','last-name','nickname'].map(n=>tagsOf(a,n)[0]?.textContent.trim()).filter(Boolean).join(' '):'',...meta,chapters}}
+
+async function parse(name,buf){const bytes=new Uint8Array(buf),low=name.toLowerCase();
+ if(low.endsWith('.pdf')||String.fromCharCode(...bytes.subarray(0,4))==='%PDF')return{kind:'pdf',pdf:buf,fan:[],pair:[],tags:[],age:''};
+ if(bytes[0]===0x50&&bytes[1]===0x4b){const z=await unzip(buf);if(z['META-INF/container.xml'])return epub(buf);const f=Object.keys(z).find(k=>/\.fb2$/i.test(k));if(f)return fb2(await z[f]());throw Error('в архиве нет EPUB или FB2')}
+ if(low.endsWith('.fb2'))return fb2(bytes);
+ if(/\.html?$/.test(low)){const d=new DOMParser().parseFromString(decode(bytes),'text/html');const html=toHTML(clean(d.body,s=>/^data:image\//.test(s)?s:null));return{title:d.title,...guess(plain(html)),chapters:[{title:'Текст',html}]}}
+ if(low.endsWith('.txt')){const t=decode(bytes);const f=document.createDocumentFragment();t.split(/\r?\n/).filter(l=>l.trim()).forEach(l=>f.append(el('p',{textContent:l.trim()})));return{...guess(t.slice(0,5000)),chapters:[{title:'Текст',html:toHTML(f)}]}}
+ throw Error('этот формат не поддерживается')}
+
+async function importFiles(list){let n=0;const errors=[];
+ for(const f of list){toast('Добавляю: '+f.name,0);
+  try{const r=await parse(f.name,await f.arrayBuffer());if(r.kind!=='pdf'&&!r.chapters.length)throw Error('текст не найден');
+   const b={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),kind:r.kind||'text',title:r.title||f.name.replace(/\.(epub|fb2|fb2\.zip|zip|pdf|txt|html?)$/i,''),author:r.author||'',fan:r.fan,pair:r.pair,tags:r.tags,age:r.age||'',status:'plan',rate:0,fav:false,added:Date.now(),opened:0,ch:0,y:0,progress:0};
+   await saveBook(b,r.kind==='pdf'?{pdf:r.pdf}:{chapters:r.chapters});books.push(b);n++}
+  catch(e){errors.push(f.name+': '+(e?.message||'не получилось'))}}
+ navigator.storage?.persist?.();render();toast((n?'Добавлено: '+n:'')+(errors.length?' Ошибки: '+errors.join('; '):''),errors.length?7000:2200)}
+
+/* ---------- рейтинги ---------- */
+const AGES={'G':'Подходит любой аудитории.','PG-13':'Может не подойти читателям младше 13 лет: романтика, лёгкое насилие, сложные темы.','R':'Взрослые темы: откровенные сцены без подробностей, насилие, грубая лексика.','NC-17':'Только для взрослых (18+): подробные сексуальные сцены или жестокость.','NC-21':'Только для взрослых: особенно тяжёлый и шокирующий контент.','T':'AO3, Teen And Up: может не подойти читателям младше 13 лет.','M':'AO3, Mature: взрослые темы, секс или насилие без самых откровенных подробностей.','E':'AO3, Explicit: откровенный контент только для взрослых.'};
+function explain(a){sheet('Рейтинг '+a,el('p',{textContent:AGES[a]}))}
+
+/* ---------- анимации ---------- */
+function dismiss(m){if(!S.anim)return m.remove();m.classList.add('out');setTimeout(()=>m.remove(),250)}
+document.addEventListener('pointerdown',e=>{const b=e.target.closest('.chip,.main,.icon');if(!b||!S.anim)return;const r=b.getBoundingClientRect(),d=Math.max(r.width,r.height)*2,w=el('span',{className:'ripple'});Object.assign(w.style,{width:d+'px',height:d+'px',left:e.clientX-r.left-d/2+'px',top:e.clientY-r.top-d/2+'px'});b.append(w);setTimeout(()=>w.remove(),600)});
+
+/* ---------- библиотека ---------- */
+let timer;function toast(msg,ms=2200){$('#toast')?.remove();clearTimeout(timer);const t=el('div',{id:'toast',textContent:msg});document.body.append(t);if(ms)timer=setTimeout(()=>t.remove(),ms)}
+function fill(sel,key,title){const was=sel.value;const vals=uniq(books.flatMap(b=>b[key])).sort((a,b)=>a.localeCompare(b,'ru'));sel.replaceChildren(new Option(title,''),...vals.map(v=>new Option(v,v)));sel.value=vals.includes(was)?was:''}
+function card(b,i){const c=el('div',{className:'book'});c.style.animationDelay=Math.min(i,10)*40+'ms';
+ const tags=el('div',{className:'tags'},...b.pair.slice(0,3).map(x=>el('span',{className:'tag p',textContent:x})),...b.tags.slice(0,4).map(x=>el('span',{className:'tag',textContent:x})));
+ const info=[b.author,b.fan.join(', '),STATUS[b.status],b.rate?'★'.repeat(b.rate):'',b.kind==='pdf'?'PDF':''].filter(Boolean).join(' · ');
+ const more=el('button',{className:'more',textContent:'⋯',ariaLabel:'Изменить'});more.onclick=e=>{e.stopPropagation();edit(b)};
+ const bar=el('div',{className:'bar'});bar.style.width=b.progress*100+'%';
+ const h=el('h3',{},(b.fav?'♥ ':'')+b.title);
+ if(b.age){const a=el('button',{className:'age',textContent:b.age,ariaLabel:'Что значит рейтинг '+b.age});a.onclick=e=>{e.stopPropagation();explain(b.age)};h.prepend(a)}
+ c.append(h,el('p',{textContent:info}),tags,more,bar);c.onclick=()=>openBook(b);return c}
+function render(){fill($('#fPair'),'pair','Все пейринги');fill($('#fFan'),'fan','Все фандомы');fill($('#fTag'),'tags','Все теги и жанры');
+ $('#chips').replaceChildren(...Object.entries({all:'Все',fav:'♥ Избранное',...STATUS}).map(([k,v])=>{const x=el('button',{className:'chip'+(chip===k?' on':''),textContent:v});x.onclick=()=>{chip=k;render()};return x}));
+ const q=$('#q').value.toLowerCase().trim(),P=$('#fPair').value,F=$('#fFan').value,T=$('#fTag').value,s=$('#sort').value;
+ const L=books.filter(b=>(chip==='all'||(chip==='fav'?b.fav:b.status===chip))&&(!P||b.pair.includes(P))&&(!F||b.fan.includes(F))&&(!T||b.tags.includes(T))&&(!q||[b.title,b.author,...b.pair,...b.fan,...b.tags].join(' ').toLowerCase().includes(q)));
+ L.sort((a,b)=>s==='title'?a.title.localeCompare(b.title,'ru'):s==='rate'?b.rate-a.rate:s==='read'?b.opened-a.opened:b.added-a.added);
+ const box=$('#list');box.replaceChildren();
+ if(!L.length){box.append(el('div',{className:'empty',textContent:books.length?'Ничего не нашлось':'Здесь пока пусто. Нажми «+» и выбери фанфики из «Файлов».'}));return}
+ if(s[0]==='g'){const key=s==='gPair'?'pair':'fan',g={};L.forEach(b=>(b[key].length?b[key]:['Не указано']).forEach(k=>(g[k]??=[]).push(b)));
+  Object.keys(g).sort((a,b)=>a.localeCompare(b,'ru')).forEach(k=>box.append(el('div',{className:'group',textContent:k+' · '+g[k].length}),...g[k].map(card)))}
+ else box.append(...L.map(card))}
+
+/* ---------- панели ---------- */
+function sheet(title,...kids){const shade=el('div',{className:'shade'});const x=el('button',{className:'icon',textContent:'✕'});x.onclick=()=>dismiss(shade);
+ shade.append(el('div',{className:'sheet'},el('h2',{},title,x),...kids));shade.onclick=e=>{if(e.target===shade)dismiss(shade)};document.body.append(shade);return shade}
+const button=(text,fn,cls='')=>{const b=el('button',{className:'main '+cls,textContent:text});b.onclick=fn;return b};
+async function fileInfo(b){try{const c=await get('content',b.id);if(c.chapters)return guess(c.chapters.slice(0,3).map(x=>plain(x.html)).join('\n\n'))}catch(e){}return{pair:[],chars:[],age:''}}
+function pairPicker(b,info){let chosen=[...b.pair],team=[];const made=[];const box=el('div');
+ const own=el('input',{className:'field',placeholder:'Свой пейринг или персонаж'});
+ const add=v=>{if(!chosen.includes(v))chosen.push(v)};
+ const chipEl=(text,on,fn)=>{const c=el('button',{className:'chip'+(on?' on':''),textContent:text});c.onclick=()=>{fn();draw()};return c};
+ const section=(title,nodes)=>nodes.length?[el('label',{textContent:title}),el('div',{className:'wraprow'},...nodes)]:[];
+ const toggle=v=>chipEl(v,chosen.includes(v),()=>chosen.includes(v)?chosen=chosen.filter(x=>x!==v):add(v));
+ const addOwn=()=>{split(own.value).forEach(v=>{add(v);if(!/[\/×]/.test(v))made.push(v)});own.value=''};
+ function draw(){const fromFile=info.pair,lib=uniq(books.flatMap(x=>x.pair)).filter(v=>!fromFile.includes(v));
+  const names=uniq([...info.chars,...made,...b.pair.flatMap(v=>v.split(/[\/×&]/))]);
+  const build=button(team.length>1?'Составить: '+team.join('/'):'Выбери хотя бы двоих',()=>{if(team.length<2)return;add(team.join('/'));team=[];draw()},'sec');
+  const plus=el('button',{className:'icon',textContent:'+',ariaLabel:'Добавить'});plus.onclick=()=>{addOwn();draw()};
+  box.replaceChildren(el('label',{textContent:'Пейринги фанфика (нажми, чтобы убрать)'}),
+   chosen.length?el('div',{className:'wraprow'},...chosen.map(v=>chipEl(v+' ✕',true,()=>chosen=chosen.filter(x=>x!==v)))):el('p',{className:'hint',textContent:'Пока не выбраны'}),
+   ...section('Из файла',fromFile.map(toggle)),
+   ...section('Персонажи: отметь и составь пейринг',names.map(n=>chipEl(n,team.includes(n),()=>team.includes(n)?team=team.filter(x=>x!==n):team.push(n)))),
+   ...(names.length?[build]:[]),
+   ...section('Из твоей библиотеки',lib.map(toggle)),
+   el('div',{className:'inline'},own,plus))}
+ draw();return{box,value:()=>{addOwn();return chosen}}}
+async function edit(b){const info=await fileInfo(b),picker=pairPicker(b,info),inputs={};
+ const age=el('select',{className:'field'},new Option('Не указан',''),...Object.keys(AGES).map(v=>new Option(v,v)));age.value=b.age||'';const field=(k,name,v)=>{inputs[k]=el('input',{className:'field',value:v});return[el('label',{textContent:name}),inputs[k]]};
+ let rate=b.rate,fav=b.fav;const stars=el('div',{className:'stars'});const draw=()=>stars.replaceChildren(...[1,2,3,4,5].map(i=>{const s=el('button',{textContent:i<=rate?'★':'☆'});s.onclick=()=>{rate=rate===i?0:i;draw()};return s}));draw();
+ const status=el('select',{className:'field'},...Object.entries(STATUS).map(([k,v])=>new Option(v,k)));status.value=b.status;
+ const heart=button(fav?'♥ В избранном':'♡ В избранное',()=>{fav=!fav;heart.textContent=fav?'♥ В избранном':'♡ В избранное'},'sec');
+ const m=sheet('О фанфике',...field('title','Название',b.title),...field('author','Автор',b.author),picker.box,el('label',{textContent:'Рейтинг'}),age,...field('fan','Фандомы (через запятую)',b.fan.join(', ')),...field('tags','Теги и жанры (через запятую)',b.tags.join(', ')),el('label',{textContent:'Статус'}),status,el('label',{textContent:'Оценка'}),stars,heart,
+ button('Сохранить',async()=>{Object.assign(b,{title:inputs.title.value.trim()||b.title,author:inputs.author.value.trim(),pair:picker.value(),age:age.value,fan:split(inputs.fan.value),tags:split(inputs.tags.value),status:status.value,rate,fav});await put('books',b);dismiss(m);render()}),
+ button('Удалить',async()=>{if(!confirm('Удалить «'+b.title+'»?'))return;await removeBook(b.id);books=books.filter(x=>x!==b);dismiss(m);render()},'danger'))}
+function appearance(full){const box=el('div');let m;
+ const draw=()=>{const chips=(opts,key)=>el('div',{className:'row'},...Object.entries(opts).map(([k,v])=>{const c=el('button',{className:'chip'+(S[key]===k?' on':''),textContent:v});c.onclick=()=>{S[key]=k;apply();draw()};return c}));
+  const slider=(name,key,min,max,step)=>{const i=el('input',{type:'range',min,max,step,value:S[key]});i.oninput=()=>{S[key]=+i.value;apply()};return[el('label',{textContent:name}),i]};
+  const toggle=(name,key)=>{const c=el('button',{className:'chip'+(S[key]?' on':''),textContent:name});c.onclick=()=>{S[key]=!S[key];apply();draw()};return c};
+  const font=el('input',{type:'file',className:'hidden'});font.onchange=async()=>{const f=font.files[0];if(!f)return;try{const o={name:f.name.replace(/\.\w+$/,'').replace(/["\\]/g,''),data:await f.arrayBuffer()};await loadFont(o);await put('fonts',o,o.name);S.font=o.name;apply();draw()}catch(e){toast('Не получилось загрузить шрифт')}};
+  box.replaceChildren(el('label',{textContent:'Перелистывание'}),chips({scroll:'Прокрутка',slide:'Сдвиг вбок',curl:'Бумага',fade:'Растворение'},'mode'),
+  el('label',{textContent:'Вид страницы (для перелистывания)'}),chips({flat:'Без теней',book:'Как в книге'},'sheet'),
+  el('label',{textContent:'Тема'}),chips({dark:'Тёмная',black:'Чёрная',sepia:'Бумага',light:'Светлая'},'theme'),
+  el('label',{textContent:'Цвет акцента'}),el('div',{className:'row'},...['#b79cff','#ff9fbc','#8fc7ff','#8fdcb4','#f2c078'].map(c=>{const d=el('button',{className:'dot'+(S.acc===c?' on':''),ariaLabel:c});d.style.background=c;d.onclick=()=>{S.acc=c;apply();draw()};return d})),
+  el('label',{textContent:'Шрифт'}),chips(Object.fromEntries(Object.keys(FONTS).map(k=>[k,k])),'font'),button('Загрузить свой шрифт (ttf, otf, woff)',()=>font.click(),'sec'),font,
+  ...slider('Размер текста','size',14,30,1),...slider('Межстрочный интервал','line',1.2,2.2,.1),...slider('Поля','pad',10,44,2),
+  el('div',{className:'row'},toggle('По ширине','justify'),toggle('Красная строка','indent'),toggle('Анимации','anim')));
+  if(full)box.append(el('label',{textContent:'Резервная копия библиотеки'}),button('Сохранить копию',backup,'sec'),button('Восстановить из копии',restore,'sec'))};
+ draw();m=sheet(full?'Настройки':'Оформление',box)}
+
+/* ---------- резервная копия ---------- */
+async function backup(){toast('Готовлю копию…',0);const parts=['{"polka":1,"items":['];
+ for(let i=0;i<books.length;i++){const c=await get('content',books[i].id);const content=c.pdf?{pdf:(await dataURL(c.pdf,'application/pdf'))}:c;parts.push((i?',':'')+JSON.stringify({book:books[i],content}))}
+ parts.push(']}');const file=new File(parts,'polka-backup.json',{type:'application/json'});$('#toast')?.remove();
+ const save=()=>{const a=el('a',{href:URL.createObjectURL(file),download:file.name});a.click()};
+ if(navigator.canShare?.({files:[file]})){const m=sheet('Копия готова',button('Сохранить файл',async()=>{try{await navigator.share({files:[file]});dismiss(m)}catch(e){if(e.name!=='AbortError')save()}}))}else save()}
+function restore(){const i=el('input',{type:'file'});i.onchange=async()=>{try{const j=JSON.parse(await i.files[0].text());if(!j.polka)throw 0;
+  for(const {book,content} of j.items){const c=content.pdf?{pdf:await(await fetch(content.pdf)).arrayBuffer()}:{chapters:content.chapters.map(x=>({title:x.title,html:toHTML(clean(new DOMParser().parseFromString(x.html,'text/html').body,s=>/^data:image\//.test(s)?s:null))}))};await saveBook(book,c)}
+  books=await all('books');render();toast('Восстановлено: '+j.items.length)}catch(e){toast('Это не похоже на копию «Полки»')}};i.click()}
+
+/* ---------- читалка ---------- */
+async function openBook(b){try{data=await get('content',b.id);cur=b;b.opened=Date.now();if(b.status==='plan')b.status='now';
+ $('#rtitle').textContent=b.title;clearTimeout(closeT);$('#reader').classList.remove('hidden','zen','out');document.body.style.overflow='hidden';
+ for(const id of ['#prev','#next','#toc'])$(id).style.visibility=b.kind==='pdf'?'hidden':'';
+ if(b.kind==='pdf'){layout();await showPDF()}else show(b.ch,b.y);put('books',b)}catch(e){toast('Не получилось открыть файл',4000)}}
+const paged=()=>cur&&cur.kind!=='pdf'&&S.mode!=='scroll';
+const leaves=[...document.querySelectorAll('.leaf')];let front=0,page=0,count=1,busy=false,anims=[];
+function layout(){const pdf=cur.kind==='pdf',p=paged();$('#reader').classList.toggle('paged',p);$('#scroll').classList.toggle('hidden',p);$('#pages').classList.toggle('hidden',!p);$('#pages').classList.toggle('paper',S.sheet==='book')}
+function show(i,y=0){cur.ch=Math.max(0,Math.min(i,data.chapters.length-1));cur.y=y;layout();anims.forEach(a=>a.cancel());anims=[];busy=false;
+ const html=data.chapters[cur.ch].html;
+ if(!paged()){leaves.forEach(l=>l.firstElementChild.replaceChildren());const t=$('#text');t.style.animation='none';t.offsetHeight;t.style.animation='';t.innerHTML=html;
+  const s=$('#scroll');s.scrollTop=y*(s.scrollHeight-s.clientHeight);return track()}
+ $('#text').replaceChildren();leaves.forEach(l=>l.firstElementChild.innerHTML=html);paginate()}
+function paginate(){if(!paged())return;const y=cur.y,W=leaves[0].clientWidth;if(!W)return;
+ leaves.forEach(l=>{l.querySelector('.spacer')?.remove();const t=l.firstElementChild;t.style.setProperty('--col',(W-2*S.pad)+'px');l.scrollLeft=0;
+  const end=el('span');t.append(end);const r=end.getBoundingClientRect(),o=t.getBoundingClientRect();count=Math.max(1,Math.floor((r.left-o.left)/(o.width||W))+1);end.remove();
+  const sp=el('i',{className:'spacer'});sp.style.left=count*W-1+'px';l.append(sp)});
+ page=Math.round(y*(count-1));leaves.forEach((l,i)=>{l.scrollLeft=page*W;l.style.zIndex=i===front?2:1;l.style.visibility=i===front?'':'hidden'});track()}
+function turn(dir){if(!paged()||busy)return;const to=page+dir;
+ if(to<0){if(cur.ch>0)show(cur.ch-1,1);return}
+ if(to>=count){if(cur.ch<data.chapters.length-1)show(cur.ch+1,0);return}
+ const old=leaves[front],next=leaves[1-front];page=to;next.style.visibility='';next.scrollLeft=to*old.clientWidth;
+ const done=()=>{front=1-front;old.style.visibility='hidden';old.style.zIndex=1;next.style.zIndex=2;anims.forEach(a=>a.cancel());anims=[];busy=false};
+ track();if(!S.anim)return done();busy=true;
+ const o={duration:S.mode==='curl'?600:350,easing:'cubic-bezier(.3,.7,.3,1)',fill:'both'};
+ const dim=S.sheet==='book'?'brightness(.6)':'brightness(.85)';
+ const flat={transform:'rotateY(0deg)',filter:'brightness(1)'},bent={transform:'rotateY(-100deg)',filter:dim};
+ if(S.mode==='slide'){old.style.zIndex=next.style.zIndex=2;anims=[old.animate([{transform:'translateX(0)'},{transform:`translateX(${-dir*105}%)`}],o),next.animate([{transform:`translateX(${dir*105}%)`},{transform:'translateX(0)'}],o)]}
+ else if(S.mode==='curl'){old.style.zIndex=dir>0?3:1;next.style.zIndex=dir>0?1:3;anims=[dir>0?old.animate([flat,bent],o):next.animate([bent,flat],o)]}
+ else{old.style.zIndex=1;next.style.zIndex=3;anims=[next.animate([{opacity:0},{opacity:1}],o)]}
+ const mine=anims;mine[0].finished.then(()=>{if(anims===mine)done()}).catch(()=>{})}
+let layT;function relayout(){if(!cur||!data)return;clearTimeout(layT);layT=setTimeout(()=>{if(!cur)return;if(cur.kind==='pdf')return layout();show(cur.ch,cur.y)},120)}
+addEventListener('resize',()=>paged()&&relayout());
+document.fonts.addEventListener?.('loadingdone',()=>paged()&&relayout());
+let imgT;$('#pages').addEventListener('load',()=>{clearTimeout(imgT);imgT=setTimeout(paginate,150)},true);
+let start=null,swiped=false;
+$('#pages').addEventListener('pointerdown',e=>{start=[e.clientX,e.clientY];swiped=false});
+$('#pages').addEventListener('pointerup',e=>{if(!start)return;const dx=e.clientX-start[0],dy=e.clientY-start[1];start=null;if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)){swiped=true;turn(dx<0?1:-1)}});
+$('#pages').addEventListener('click',e=>{if(swiped||e.target.closest('a'))return;const x=e.clientX/innerWidth;if(x<.3)turn(-1);else if(x>.7)turn(1);else $('#reader').classList.toggle('zen')});
+async function showPDF(){const t=$('#text');t.replaceChildren(el('p',{textContent:'Открываю PDF…'}));
+ try{const base='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+  if(!window.pdfjsLib)await new Promise((ok,no)=>document.head.append(el('script',{src:base+'pdf.min.js',onload:ok,onerror:no})));
+  pdfjsLib.GlobalWorkerOptions.workerSrc=base+'pdf.worker.min.js';
+  const book=cur,doc=await pdfjsLib.getDocument({data:data.pdf.slice(0)}).promise;if(cur!==book)return doc.destroy();pdfDoc=doc;
+  const first=(await doc.getPage(1)).getViewport({scale:1});
+  const canvases=Array.from({length:doc.numPages},(_,i)=>{const c=el('canvas',{width:10,height:Math.round(10*first.height/first.width)});c.dataset.page=i+1;return c});t.replaceChildren(...canvases);
+  observer=new IntersectionObserver(es=>es.forEach(async e=>{const c=e.target;if(!e.isIntersecting){if(c.dataset.done){c.height=Math.round(10*c.height/c.width);c.width=10;delete c.dataset.done}return}if(c.dataset.done)return;c.dataset.done=1;
+   const p=await doc.getPage(+c.dataset.page),w=c.clientWidth*Math.min(devicePixelRatio,2),vp=p.getViewport({scale:w/p.getViewport({scale:1}).width});c.width=vp.width;c.height=vp.height;p.render({canvasContext:c.getContext('2d'),viewport:vp})}),{root:$('#scroll'),rootMargin:'600px'});
+  canvases.forEach(c=>observer.observe(c));requestAnimationFrame(()=>{const s=$('#scroll');s.scrollTop=book.y*(s.scrollHeight-s.clientHeight);track()})}
+ catch(e){t.replaceChildren(el('p',{textContent:'Не получилось открыть PDF. При первом открытии PDF нужен интернет.'}))}}
+let saveT;function track(){if(!cur)return;
+ if(paged()){const n=data.chapters.length;cur.y=count>1?page/(count-1):0;cur.progress=(cur.ch+(page+1)/count)/n;
+  $('#pos').textContent=`Глава ${cur.ch+1} из ${n} · стр. ${page+1}/${count} · ${Math.round(cur.progress*100)}%`;return later()}const s=$('#scroll'),max=s.scrollHeight-s.clientHeight,y=max>0?Math.min(1,Math.max(0,s.scrollTop/max)):1,pdf=cur.kind==='pdf';
+ if(pdf&&!pdfDoc)return;
+ const n=pdf?1:data.chapters.length;cur.y=y;cur.progress=pdf?y:(cur.ch+y)/n;
+ $('#pos').textContent=(pdf?'':`Глава ${cur.ch+1} из ${n} · `)+Math.round(cur.progress*100)+'%';
+ later()}
+function later(){clearTimeout(saveT);const b=cur;saveT=setTimeout(()=>put('books',b),400)}
+let closeT;
+function closeBook(){clearTimeout(saveT);put('books',cur);cur=data=null;observer?.disconnect();pdfDoc?.destroy();pdfDoc=observer=null;document.body.style.overflow='';render();
+ const r=$('#reader'),hide=()=>{r.classList.add('hidden');document.querySelectorAll('.text').forEach(t=>t.replaceChildren())};
+ if(!S.anim)return hide();r.classList.add('out');closeT=setTimeout(hide,220)}
+
+$('#scroll').addEventListener('scroll',()=>{if(!paged())track()},{passive:true});
+$('#text').onclick=e=>{if(!e.target.closest('a')&&!String(getSelection()))$('#reader').classList.toggle('zen')};
+$('#back').onclick=closeBook;
+$('#prev').onclick=()=>paged()?turn(-1):cur.ch>0&&show(cur.ch-1);
+$('#next').onclick=()=>paged()?turn(1):cur.ch<data.chapters.length-1&&show(cur.ch+1);
+function chapterName(c){if(!/^Часть \d+$/.test(c.title))return c.title.replace(/^\d+\s*[.)]\s+/,'');const t=plain(c.html).replace(/\s+/g,' ').trim();return t?t.slice(0,40)+'…':'Без названия'}
+$('#toc').onclick=()=>{const m=sheet('Главы',...data.chapters.map((c,i)=>button(chapterName(c),()=>{dismiss(m);show(i)},i===cur.ch?'':'sec')))};
+$('#look').onclick=()=>appearance(false);
+$('#settings').onclick=()=>appearance(true);
+$('#add').onclick=()=>$('#files').click();
+$('#files').onchange=async e=>{await importFiles([...e.target.files]);e.target.value=''};
+$('#q').oninput=render;
+for(const id of ['#fPair','#fFan','#fTag','#sort'])$(id).onchange=render;
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&cur)put('books',cur)});
+
+(async()=>{apply();try{db=await openDB();books=await all('books');for(const b of books)if(b.age===undefined){b.age=(await fileInfo(b)).age;await put('books',b)}for(const f of await all('fonts'))await loadFont(f).catch(()=>{});apply();render()}
+ catch(e){$('#list').textContent='Браузер не даёт сохранять данные. Открой сайт в обычной (не приватной) вкладке Safari.'}
+ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})})();
+</script>
+</body>
+</html>
